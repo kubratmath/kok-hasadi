@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kök Hasadı – Matematiküb</title>
+<style>
+:root{
+  --ink:#0F382A; --paper:#FAF7EE; --grid:#E5DEC9;
+  --coral:#F16A46; --mint:#78C6A3; --mustard:#E8A857; --salmon:#F8A5A5; --brown:#8D5B4C;
+  --shadow:4px 4px 0 var(--ink);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);
+  font-family:"Nunito","Baloo 2","Varela Round","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif;
+  font-weight:700;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+.hidden{display:none!important}
+svg text{font-family:inherit}
+
+/* ---------- Ortak bileşenler ---------- */
+.btn{
+  font:inherit;font-weight:900;font-size:clamp(22px,3vh,32px);color:var(--ink);
+  background:var(--mustard);border:4px solid var(--ink);border-radius:14px;box-shadow:var(--shadow);
+  padding:14px 30px;min-height:64px;cursor:pointer;transition:transform .08s,box-shadow .08s;
+}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.big{font-size:clamp(28px,4vh,40px);padding:18px 46px;background:var(--coral)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{
+  background:#FFFDF5;border:5px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);
+  padding:clamp(18px,3vh,34px);
+}
+.brand{
+  position:fixed;right:14px;bottom:12px;z-index:5;background:var(--mustard);color:var(--ink);
+  border:3px solid var(--ink);box-shadow:3px 3px 0 var(--ink);border-radius:10px;
+  padding:4px 14px;font-weight:900;font-size:18px;letter-spacing:.5px;
+}
+.rad{display:inline-flex;align-items:stretch;vertical-align:middle}
+.rad .rs{font-size:1.15em;line-height:1}
+.rad .rn{border-top:.09em solid currentColor;padding:0 .14em;margin-left:-.06em;line-height:1.25}
+
+/* ---------- Başlangıç ---------- */
+#start,#end{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 20px 60px}
+.intro{max-width:900px;width:100%;text-align:center}
+.intro h1{font-size:clamp(44px,8vh,86px);margin:0 0 6px;letter-spacing:3px;text-shadow:4px 4px 0 var(--mint)}
+.story{font-size:clamp(18px,2.8vh,26px);line-height:1.45;margin:10px 0 18px;font-weight:700}
+.rules{display:flex;flex-direction:column;gap:12px;margin:0 0 22px;text-align:left}
+.rule{display:flex;gap:16px;align-items:center;background:var(--paper);border:4px solid var(--ink);border-radius:14px;padding:10px 16px;box-shadow:var(--shadow);font-size:clamp(16px,2.4vh,22px);line-height:1.35}
+.rule .ico{flex:0 0 62px;height:62px;border:4px solid var(--ink);border-radius:12px;display:grid;place-items:center;font-size:32px}
+.rule b{background:rgba(232,168,87,.45);padding:0 5px;border-radius:4px}
+
+/* ---------- Oyun ---------- */
+#game{min-height:100vh;padding:14px 16px 58px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.hud{display:flex;gap:12px;width:min(1200px,100%);background:#FFFDF5;border:5px solid var(--ink);border-radius:18px;padding:10px;box-shadow:6px 6px 0 var(--ink);flex-wrap:wrap}
+.stat{flex:1;min-width:140px;border:4px solid var(--ink);border-radius:14px;padding:4px 12px;box-shadow:3px 3px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;font:inherit;color:var(--ink);line-height:1.1}
+.stat .lbl{font-size:15px;font-weight:900;letter-spacing:1.5px}
+.stat .val{font-size:clamp(26px,4.4vh,40px);font-weight:900}
+.stat .sub{font-size:14px;font-weight:700;min-height:16px}
+.stat.tarla{background:var(--mint)} .stat.hasat{background:var(--mustard)} .stat.puan{background:var(--salmon)}
+.stat.hint{background:#FFFDF5;cursor:pointer;transition:transform .08s}
+.stat.hint:active{transform:translate(2px,2px)}
+.stat.hint.on{background:var(--coral)}
+.stat.hint.off{opacity:.45;cursor:not-allowed}
+.stat.puan.neg .val{color:#B22A12}
+.pop{animation:pop .45s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.status{width:min(1200px,100%);min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(17px,2.6vh,24px);font-weight:900;background:rgba(255,253,245,.9);border:3px dashed var(--ink);border-radius:12px;padding:4px 12px}
+
+.field{
+  width:min(100%,calc((100vh - 310px)*1.39));min-width:min(100%,520px);
+  display:grid;grid-template-columns:repeat(5,1fr);
+  background:#FFFBEA;border:5px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--ink);
+}
+.field>.cell:nth-child(1){border-top-left-radius:12px}
+.field>.cell:nth-child(5){border-top-right-radius:12px}
+.field>.cell:nth-child(6) svg{border-bottom-left-radius:0}
+.cell{position:relative;cursor:pointer;outline:none}
+.cell svg{display:block;width:100%;height:auto}
+.cell .plant{transition:transform .9s cubic-bezier(.25,1.3,.4,1),opacity .5s}
+.cell:not(.pulled):hover .plant{transform:translateY(-6px)}
+.cell.shake .plant{animation:wig .45s ease-in-out}
+@keyframes wig{0%,100%{transform:translate(0,0)}20%{transform:translate(-3px,-4px)}40%{transform:translate(3px,-9px)}60%{transform:translate(-3px,-4px)}80%{transform:translate(2px,-7px)}}
+.cell.pulled{cursor:default}
+.cell.pulled .plant{transform:translateY(-85px)}
+.cell.gone .plant{transform:translateY(-115px);opacity:0}
+.cell .hole{opacity:0;transition:opacity .4s}
+.cell.pulled .hole{opacity:1}
+.body-weak{display:none}
+.cell.bad .body-full{display:none}
+.cell.bad .body-weak{display:block}
+.field.inspect .cell:not(.pulled){cursor:help}
+.field.inspect .cell:not(.pulled):hover,.cell:focus-visible{outline:4px dashed var(--coral);outline-offset:-4px}
+.balloon{
+  display:none;position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:20;
+  background:#FFF3C4;border:4px solid var(--ink);border-radius:12px;box-shadow:4px 4px 0 var(--ink);
+  padding:6px 14px;font-size:clamp(16px,2.6vh,26px);font-weight:900;white-space:nowrap;
+}
+.balloon.show{display:block}
+.balloon::after{content:"";position:absolute;left:50%;bottom:-13px;width:18px;height:18px;background:#FFF3C4;border-right:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:translateX(-50%) rotate(45deg)}
+.cell.c0 .balloon{left:0;transform:none}
+.cell.c0 .balloon::after{left:40px}
+.cell.c4 .balloon{left:auto;right:0;transform:none}
+.cell.c4 .balloon::after{left:auto;right:40px;transform:rotate(45deg)}
+
+.basket{width:min(1200px,100%);display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:58px;background:rgba(255,253,245,.9);border:4px solid var(--ink);border-radius:14px;padding:6px 14px;box-shadow:var(--shadow)}
+.basket .lbl{font-weight:900;font-size:18px;letter-spacing:1.5px;margin-right:4px}
+.basket .empty{font-weight:700;opacity:.55}
+.chip{border:3px solid var(--ink);border-radius:10px;padding:2px 12px;font-weight:900;font-size:22px;box-shadow:2px 2px 0 var(--ink)}
+
+/* ---------- Soru paneli ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(15,56,42,.62);display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}
+.panel{width:min(96vw,820px);max-height:96vh;overflow:auto;background:var(--paper);border:5px solid var(--ink);border-radius:20px;box-shadow:8px 8px 0 var(--ink);padding:clamp(14px,2.4vh,26px);text-align:center;animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.mtag{display:inline-block;background:var(--mint);border:3px solid var(--ink);border-radius:10px;padding:3px 14px;font-weight:900;font-size:clamp(14px,2.2vh,20px);box-shadow:2px 2px 0 var(--ink)}
+.qtext{font-size:clamp(26px,4.6vh,44px);font-weight:900;margin:clamp(8px,2vh,18px) 0;line-height:1.3}
+.ansrow{display:flex;justify-content:center;margin-bottom:12px}
+.ansbox{min-width:200px;height:clamp(56px,8vh,80px);border:4px solid var(--ink);border-radius:12px;background:#FFFDF5;box-shadow:var(--shadow);font-size:clamp(34px,5.4vh,54px);font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 24px}
+.ansbox:empty::before,.abox:empty::before{content:"?";opacity:.3}
+.abox:empty::before{content:attr(data-ph)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:460px;margin:0 auto}
+.keypad button{
+  font:inherit;font-weight:900;font-size:clamp(26px,4.4vh,38px);height:clamp(52px,8.5vh,80px);color:var(--ink);
+  background:#FFFDF5;border:4px solid var(--ink);border-radius:12px;box-shadow:var(--shadow);cursor:pointer;
+}
+.keypad button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.keypad .del{background:var(--salmon);font-size:clamp(20px,3.2vh,28px)}
+.keypad .ok{background:var(--mint);font-size:clamp(20px,3.2vh,28px)}
+.abrow{display:flex;align-items:flex-end;justify-content:center;gap:10px;margin:6px 0 10px}
+.abox{width:clamp(90px,14vh,130px);height:clamp(60px,9vh,86px);border:4px solid var(--ink);border-radius:12px;background:#FFFDF5;box-shadow:var(--shadow);font-size:clamp(34px,5.6vh,54px);font-weight:900;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.abox.b{border-top-width:10px;width:clamp(110px,17vh,150px)}
+.abox.focus{background:#FFE7B0;outline:4px dashed var(--coral);outline-offset:3px}
+.rsym{font-size:clamp(50px,8vh,80px);font-weight:900;line-height:.9}
+.warn{min-height:30px;font-size:clamp(16px,2.4vh,22px);font-weight:900;color:#9A3A12;margin-bottom:8px}
+.nline{width:100%;height:auto;max-height:34vh;display:block;margin:0 auto}
+.nline text,.nline line{pointer-events:none}
+.nline text{font-weight:900;fill:var(--ink);font-size:34px}
+.seg{fill:rgba(120,198,163,.18);stroke:var(--ink);stroke-width:3;stroke-dasharray:8 6;cursor:pointer}
+.seg:hover{fill:rgba(232,168,87,.45)}
+.seg.on{fill:var(--mint);stroke-dasharray:none}
+.near{display:flex;gap:14px;justify-content:center;margin:8px 0 12px}
+.near button{flex:1;max-width:330px;font:inherit;font-weight:900;font-size:clamp(20px,3.2vh,30px);color:var(--ink);background:#FFFDF5;border:4px solid var(--ink);border-radius:14px;box-shadow:var(--shadow);padding:10px;cursor:pointer;line-height:1.2}
+.near button small{display:block;font-size:.8em;opacity:.8}
+.near button.on{background:var(--mint)}
+.rtitle{font-size:clamp(30px,5.4vh,50px);font-weight:900;margin:2px 0 8px}
+.res.good .rtitle{color:#1D6B49} .res.bad .rtitle{color:#B22A12}
+.delta{display:inline-block;border:4px solid var(--ink);border-radius:12px;box-shadow:var(--shadow);padding:4px 22px;font-size:clamp(26px,4.4vh,40px);font-weight:900;margin-bottom:12px}
+.delta.pos{background:var(--mint)} .delta.zero{background:var(--mustard)} .delta.neg{background:var(--salmon)}
+.rlines{font-size:clamp(20px,3.2vh,30px);line-height:1.5;margin-bottom:14px;text-align:center}
+.rlines div{margin:4px 0}
+.sumgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px;text-align:center}
+.sumgrid div{background:#FFFDF5;border:4px solid var(--ink);border-radius:12px;padding:8px;box-shadow:3px 3px 0 var(--ink);font-size:clamp(15px,2.3vh,20px)}
+.sumgrid b{display:block;font-size:clamp(28px,4.6vh,42px)}
+.bigscore{font-size:clamp(70px,13vh,130px);font-weight:900;line-height:1;margin:6px 0}
+.bigscore small{font-size:.3em}
+.rank{display:inline-block;background:var(--mustard);border:4px solid var(--ink);border-radius:14px;box-shadow:var(--shadow);padding:6px 22px;font-size:clamp(22px,3.6vh,34px);font-weight:900;margin:6px 0 12px}
+</style>
+</head>
+<body>
+
+<!-- BAŞLANGIÇ -->
+<section id="start">
+  <div class="card intro">
+    <h1>KÖK HASADI</h1>
+    <p class="story">Tarlada 10 kök sebze var, ancak bunların yalnızca 5 tanesi tam kare! Görevin; toprağın altındaki sağlıklı kökü olan tam kare sebzeleri bulup hasat etmek.</p>
+    <div class="rules">
+      <div class="rule"><div class="ico" style="background:var(--mint)">🥕</div><div>Tam kare sebzeyi çekersen kökü tamamen çıkar. Karekökünü bilirsen <b>+2 puan</b>, bilemezsen tam kareyi bulduğun için <b>+1 puan</b> alırsın.</div></div>
+      <div class="rule"><div class="ico" style="background:var(--salmon)">🥀</div><div>Tam kare olmayan sebzeyi yanlışlıkla çekersen köksüz çıkar; telafi sorusunu bilirsen <b>0 puan</b>, bilemezsen <b>-1 puan</b> alırsın.</div></div>
+      <div class="rule"><div class="ico" style="background:var(--mustard)">🔍</div><div>Her tarlada <b>2 adet Büyüteç/Çapa</b> ipucu hakkın var; sayıyı asal çarpanlarına ayırarak inceleyebilirsin.</div></div>
+    </div>
+    <button class="btn big" id="startBtn">HASADA BAŞLA</button>
+  </div>
+</section>
+
+<!-- OYUN -->
+<section id="game" class="hidden">
+  <header class="hud">
+    <div class="stat tarla"><span class="lbl">TARLA</span><span class="val" id="hudField">1 / 4</span><span class="sub" id="hudName">Başlangıç</span></div>
+    <div class="stat hasat"><span class="lbl">HASAT</span><span class="val" id="hudHarvest">0 / 5</span><span class="sub">Tam kare sebze</span></div>
+    <div class="stat puan" id="hudScoreBox"><span class="lbl">PUAN</span><span class="val" id="hudScore">0</span><span class="sub">&nbsp;</span></div>
+    <button class="stat hint" id="hintBtn"><span class="lbl">İPUCU</span><span class="val">🔍 <span id="hudHints">2</span></span><span class="sub">Büyüteç / Çapa</span></button>
+  </header>
+  <div class="status" id="status"></div>
+  <main class="field" id="field"></main>
+  <div class="basket" id="basket"></div>
+</section>
+
+<!-- OYUN SONU -->
+<section id="end" class="hidden">
+  <div class="card intro" id="endCard"></div>
+</section>
+
+<div class="brand">Kubratmath</div>
+
+<div class="overlay hidden" id="overlay"><div class="panel" id="panel"></div></div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const INK = '#0F382A';
+
+/* ---------- Veri ---------- */
+const FIELDS = [
+  {name:'Başlangıç', sq:[1,4,9,16,25],        non:[6,11,15,19,23],     mode:'line',  min:0, max:6},
+  {name:'Gelişim',   sq:[36,49,64,81,100],    non:[30,42,55,70,90],     mode:'line2', min:5, max:10},
+  {name:'Ustalık',   sq:[121,144,169,196,225],non:[72,98,108,125,180],  mode:'simp'},
+  {name:'Uzman',     sq:[256,289,324,361,400],non:[147,200,242,288,300],mode:'simp'}
+];
+const CX = 75;
+const WEAK = c => `
+  <ellipse cx="${CX}" cy="177" rx="13" ry="7" fill="${c}" stroke="${INK}" stroke-width="3"/>
+  <path d="M75 176 Q70 192 76 207 Q72 217 75 226" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round"/>
+  <path d="M75 176 Q70 192 76 207 Q72 217 75 226" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M69 233 L72 226 L75 234 L78 226 L81 233" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+const TYPES = [
+  {name:'Havuç', col:'#F16A46', tc:INK, rx:7, ry:42, rots:[-42,-21,0,21,42], body:`
+    <path d="M50 172 Q75 160 100 172 L81 252 Q75 259 69 252 Z" fill="#F16A46" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M60 188h9M82 205h9M66 224h8" stroke="${INK}" stroke-width="3" stroke-linecap="round" fill="none"/>`},
+  {name:'Turp', col:'#F8A5A5', tc:INK, rx:12, ry:36, rots:[-50,-25,0,25,50], body:`
+    <ellipse cx="75" cy="206" rx="36" ry="33" fill="#F8A5A5"/>
+    <path d="M41 217 A36 33 0 0 0 109 217 Z" fill="#FFF1E0"/>
+    <ellipse cx="75" cy="206" rx="36" ry="33" fill="none" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M75 239 Q71 249 76 257" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  {name:'Pancar', col:'#B8405E', tc:'#FAF7EE', rx:10, ry:40, rots:[-45,-22,0,22,45], body:`
+    <ellipse cx="75" cy="208" rx="37" ry="34" fill="#B8405E" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M48 200 Q75 214 102 200" stroke="#E58AA0" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M75 241 Q71 250 76 257" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  {name:'Şalgam', col:'#E8A857', tc:INK, rx:13, ry:34, rots:[-48,-24,0,24,48], body:`
+    <ellipse cx="75" cy="207" rx="38" ry="34" fill="#F6EFD8"/>
+    <path d="M37.5 201 A38 34 0 0 1 112.5 201 Q75 214 37.5 201Z" fill="#E8A857"/>
+    <ellipse cx="75" cy="207" rx="38" ry="34" fill="none" stroke="${INK}" stroke-width="3.5"/>
+    <path d="M75 241 Q72 250 76 257" stroke="${INK}" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  {name:'Patates', col:'#8D5B4C', tc:'#FAF7EE', rx:15, ry:30, rots:[-52,-26,0,26,52], body:`
+    <path d="M36 205 Q34 180 62 176 Q100 170 114 196 Q120 224 92 236 Q55 246 40 228 Q34 218 36 205Z" fill="#8D5B4C" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="62" cy="200" r="3.5" fill="#4E3028"/><circle cx="92" cy="214" r="3.5" fill="#4E3028"/><circle cx="70" cy="227" r="3.5" fill="#4E3028"/><circle cx="96" cy="190" r="3" fill="#4E3028"/>`}
+];
+
+/* ---------- Yardımcılar ---------- */
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup = n => String(n).split('').map(c => SUP[c]).join('');
+const rad = n => `<span class="rad"><span class="rs">√</span><span class="rn">${n}</span></span>`;
+const comma = x => String(x).replace('.', ',');
+function factor(n){
+  const f=[]; let m=n;
+  for(let p=2;p*p<=m;p++){ let e=0; while(m%p===0){m/=p;e++} if(e) f.push([p,e]); }
+  if(m>1) f.push([m,1]);
+  return f;
+}
+function factStr(n){
+  if(n===1) return '1 = 1';
+  const f=factor(n);
+  if(f.length===1 && f[0][1]===1) return n+' = '+n+' (asal)';
+  return n+' = '+f.map(([p,e])=> e>1 ? p+sup(e) : String(p)).join(' · ');
+}
+function simplify(n){
+  for(let i=Math.floor(Math.sqrt(n)); i>=2; i--){ if(n%(i*i)===0) return {a:i,b:n/(i*i)}; }
+  return {a:1,b:n};
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* ---------- Durum ---------- */
+let S=null, M=null;
+const panel=$('#panel'), overlay=$('#overlay'), fieldEl=$('#field');
+
+function newGame(){
+  S={fi:0,score:0,stats:{good:0,bad:0,rootOk:0,fixOk:0,hints:0},
+     hints:2,hintMode:false,busy:false,hinted:new Set(),harvested:0,veg:[],basket:[],startScore:0,fieldBad:0,fieldHints:0};
+}
+function showScreen(id){
+  ['start','game','end'].forEach(s=>$('#'+s).classList.toggle('hidden', s!==id));
+  window.scrollTo(0,0);
+}
+function setStatus(t){ $('#status').innerHTML=t; }
+function pop(el){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+
+function updateHud(popScore){
+  const F=FIELDS[S.fi];
+  $('#hudField').textContent=(S.fi+1)+' / 4';
+  $('#hudName').textContent=F.name;
+  $('#hudHarvest').textContent=S.harvested+' / 5';
+  $('#hudScore').textContent=S.score;
+  $('#hudScoreBox').classList.toggle('neg', S.score<0);
+  $('#hudHints').textContent=S.hints;
+  const hb=$('#hintBtn');
+  hb.classList.toggle('on', S.hintMode);
+  hb.classList.toggle('off', S.hints<=0 && !S.hintMode);
+  if(popScore) pop($('#hudScoreBox'));
+}
+
+/* ---------- Tarla çizimi ---------- */
+function vegSvg(v){
+  const t=TYPES[v.t];
+  let leaves='';
+  t.rots.forEach(a=>{
+    leaves+=`<ellipse cx="${CX}" cy="${174-t.ry}" rx="${t.rx}" ry="${t.ry}" transform="rotate(${a} ${CX} 172)" fill="#78C6A3" stroke="${INK}" stroke-width="3"/>`;
+    leaves+=`<path d="M${CX} 170 L${CX} ${178-2*t.ry+14}" transform="rotate(${a} ${CX} 172)" stroke="${INK}" stroke-width="1.6" opacity=".35" fill="none"/>`;
+  });
+  const n=v.n, fs=n>=100?22:26;
+  const badge=`<rect x="48" y="121" width="60" height="36" rx="9" fill="${INK}"/>
+    <rect x="45" y="118" width="60" height="36" rx="9" fill="#FAF7EE" stroke="${INK}" stroke-width="3.5"/>
+    <text x="75" y="${n>=100?144:145}" text-anchor="middle" font-size="${fs}" font-weight="900" fill="${INK}">${n}</text>`;
+  return `<svg viewBox="0 0 150 270" aria-hidden="true">
+    <g class="plant">
+      <g class="body-full">${t.body}</g>
+      <g class="body-weak">${WEAK(t.col)}</g>
+      ${leaves}${badge}
+    </g>
+    <rect x="0" y="172" width="150" height="98" fill="#8D5B4C"/>
+    <g fill="#6B4236"><circle cx="20" cy="196" r="3.5"/><circle cx="118" cy="204" r="4"/><circle cx="40" cy="236" r="3"/><circle cx="104" cy="240" r="3.5"/><circle cx="64" cy="252" r="3"/><circle cx="136" cy="228" r="3"/></g>
+    <g fill="#A97665"><circle cx="30" cy="218" r="3"/><circle cx="128" cy="190" r="2.5"/><circle cx="90" cy="224" r="3"/><circle cx="12" cy="246" r="3"/></g>
+    <ellipse class="hole" cx="75" cy="182" rx="32" ry="8" fill="#4E3028"/>
+    <rect x="0" y="169" width="150" height="6" fill="${INK}"/>
+    <rect x="0" y="265" width="150" height="5" fill="${INK}"/>
+  </svg>`;
+}
+function renderField(){
+  fieldEl.classList.remove('inspect');
+  fieldEl.innerHTML=S.veg.map((v,i)=>
+    `<div class="cell c${i%5}" data-i="${i}" role="button" tabindex="0" aria-label="${TYPES[v.t].name} ${v.n}">${vegSvg(v)}<div class="balloon"></div></div>`
+  ).join('');
+}
+function renderBasket(){
+  $('#basket').innerHTML='<span class="lbl">SEPET</span>'+(S.basket.length
+    ? S.basket.map(v=>`<span class="chip" style="background:${TYPES[v.t].col};color:${TYPES[v.t].tc}">${v.n}</span>`).join('')
+    : '<span class="empty">Henüz hasat yok</span>');
+}
+function cellEl(i){ return fieldEl.querySelector(`[data-i="${i}"]`); }
+function clearBalloons(){ fieldEl.querySelectorAll('.balloon.show').forEach(b=>b.classList.remove('show')); }
+
+function startField(){
+  const F=FIELDS[S.fi];
+  const nums=shuffle([...F.sq.map(n=>({n,sq:true})), ...F.non.map(n=>({n,sq:false}))]);
+  const types=shuffle([0,1,2,3,4,0,1,2,3,4]);
+  S.veg=nums.map((o,i)=>({n:o.n,sq:o.sq,t:types[i]}));
+  S.hints=2; S.hintMode=false; S.busy=false; S.hinted=new Set(); S.harvested=0;
+  S.basket=[]; S.startScore=S.score; S.fieldBad=0; S.fieldHints=0;
+  renderField(); renderBasket(); updateHud();
+  setStatus(`${S.fi+1}. Tarla · ${F.name}: Tam kare sebzeleri bul! Bir sebzeye dokunarak çek.`);
+  window.scrollTo(0,0);
+}
+
+/* ---------- Etkileşim ---------- */
+fieldEl.addEventListener('click', e=>{
+  const c=e.target.closest('.cell'); if(!c) return;
+  onCell(+c.dataset.i);
+});
+fieldEl.addEventListener('keydown', e=>{
+  if(e.key==='Enter'||e.key===' '){ const c=e.target.closest('.cell'); if(c){ e.preventDefault(); onCell(+c.dataset.i); } }
+});
+$('#hintBtn').addEventListener('click', ()=>{
+  if(!S||S.busy||M) return;
+  if(S.hintMode){ S.hintMode=false; }
+  else if(S.hints>0){ S.hintMode=true; }
+  else { setStatus('Bu tarlada ipucu hakkın kalmadı.'); return; }
+  fieldEl.classList.toggle('inspect', S.hintMode);
+  clearBalloons(); updateHud();
+  setStatus(S.hintMode ? '🔍 Büyüteç açık: incelemek istediğin sebzeye dokun.' : 'Bir sebzeye dokunarak çek.');
+});
+
+function onCell(i){
+  if(S.busy) return;
+  const c=cellEl(i);
+  if(c.classList.contains('pulled')) return;
+  if(S.hintMode){ showHint(i); return; }
+  pull(i);
+}
+function showHint(i){
+  const v=S.veg[i];
+  if(!S.hinted.has(v.n)){
+    if(S.hints<=0) return;
+    S.hints--; S.stats.hints++; S.fieldHints++; S.hinted.add(v.n);
+  }
+  clearBalloons();
+  const b=cellEl(i).querySelector('.balloon');
+  b.textContent=factStr(v.n); b.classList.add('show');
+  S.hintMode=false; fieldEl.classList.remove('inspect');
+  updateHud();
+  setStatus('İpucu hazır! Asal çarpanların üslerine dikkatle bak.');
+  setTimeout(()=>b.classList.remove('show'), 9000);
+}
+function pull(i){
+  S.busy=true; clearBalloons();
+  const v=S.veg[i], c=cellEl(i);
+  c.classList.add('shake');
+  setTimeout(()=>{
+    c.classList.remove('shake');
+    if(!v.sq) c.classList.add('bad');
+    c.classList.add('pulled');
+    if(v.sq){ S.stats.good++; setStatus('Sağlam, bütün bir kök çıktı! 🎉'); }
+    else { S.stats.bad++; S.fieldBad++; setStatus('Eyvah, köksüz çıktı! Telafi görevi geliyor…'); }
+  }, 460);
+  setTimeout(()=>{ S.cur=i; v.sq ? openSq(v) : openFix(v); }, 1500);
+}
+
+/* ---------- Modal ---------- */
+function openModal(){ overlay.classList.remove('hidden'); panel.scrollTop=0; }
+function closeModal(){ overlay.classList.add('hidden'); M=null; }
+
+function keypad(){
+  const k=n=>`<button data-k="${n}">${n}</button>`;
+  return `<div class="keypad">${[7,8,9,4,5,6,1,2,3].map(k).join('')}
+    <button class="del" data-k="del">SİL</button>${k(0)}<button class="ok" data-k="ok">ONAYLA</button></div>`;
+}
+
+/* --- Tam kare sorusu --- */
+function openSq(v){
+  M={kind:'sq',v,ans:''};
+  panel.innerHTML=`<div class="mtag">${S.fi+1}. TARLA · TAM KARE HASADI</div>
+    <div class="qtext">${rad(v.n)} ifadesinin değeri kaçtır?</div>
+    <div class="ansrow"><div class="ansbox" id="ans"></div></div>${keypad()}`;
+  openModal();
+}
+function submitSq(){
+  if(M.ans==='') return;
+  const n=M.v.n, r=Math.round(Math.sqrt(n)), ok=parseInt(M.ans,10)===r;
+  const lines=[];
+  if(ok){ lines.push(`${rad(n)} = ${r}`); S.stats.rootOk++; }
+  else {
+    lines.push(`Doğru sonuç: ${rad(n)} = ${r}`);
+    const f=factor(n);
+    const rootParts=f.map(([p,e])=> e/2>1 ? p+sup(e/2) : String(p)).join(' · ');
+    if(n>1 && rootParts!==String(r)) lines.push(`${factStr(n)} → ${rad(n)} = ${rootParts} = ${r}`);
+    lines.push('Ama tam kareyi doğru seçtin!');
+  }
+  showResult({good:ok, title: ok?'HARİKA HASAT!':'TAM KARE BULUNDU!', delta: ok?2:1, lines, after:()=>{ closeModal(); harvestDone(S.cur); }});
+}
+
+/* --- Telafi: sayı doğrusu --- */
+function openFix(v){
+  const F=FIELDS[S.fi];
+  if(F.mode==='simp'){ M={kind:'simp',v,a:'',b:'',focus:'a'}; renderSimp(); }
+  else { M={kind:'line',v,step:1,sel:null,near:null,two:F.mode==='line2'}; renderLine(); }
+  openModal();
+}
+function lineSvg(min,max,sel,stat){
+  const cnt=max-min, x0=50, W=800, step=W/cnt;
+  let s='<svg class="nline" viewBox="0 0 900 180">';
+  if(!stat) for(let k=min;k<max;k++){
+    const x=x0+(k-min)*step;
+    s+=`<rect data-seg="${k}" class="seg${sel===k?' on':''}" x="${x+4}" y="30" width="${step-8}" height="100" rx="12"/>`;
+  }
+  s+=`<line x1="${x0-24}" y1="82" x2="${x0+W+24}" y2="82" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+  for(let k=min;k<=max;k++){
+    const x=x0+(k-min)*step;
+    s+=`<line x1="${x}" y1="60" x2="${x}" y2="104" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><text x="${x}" y="160" text-anchor="middle">${k}</text>`;
+  }
+  return s+'</svg>';
+}
+function renderLine(){
+  const n=M.v.n, F=FIELDS[S.fi], k=Math.floor(Math.sqrt(n));
+  const lbl=M.two?`ADIM ${M.step}/2 · `:'';
+  let q, body, ready;
+  if(M.step===1){
+    q=`${rad(n)} sayısı hangi iki ardışık tam sayı arasındadır?`;
+    body=lineSvg(F.min,F.max,M.sel,false)+`<div class="warn">${M.sel===null?'Doğru aralığa dokun.':'Seçtiğin aralık: '+M.sel+' ile '+(M.sel+1)+' arası'}</div>`;
+    ready=M.sel!==null;
+  } else {
+    q=`${rad(n)} sayısı bu iki tam sayıdan hangisine daha yakındır?`;
+    body=lineSvg(k,k+1,null,true)+`<div class="near">
+      <button data-near="L" class="${M.near==='L'?'on':''}">◄ SOLA YAKIN<small>(${k})</small></button>
+      <button data-near="R" class="${M.near==='R'?'on':''}">SAĞA YAKIN ►<small>(${k+1})</small></button></div>`;
+    ready=M.near!==null;
+  }
+  panel.innerHTML=`<div class="mtag">${S.fi+1}. TARLA · TELAFİ GÖREVİ · ${lbl}SAYI DOĞRUSU</div>
+    <div class="qtext">${q}</div>${body}
+    <button class="btn ok" data-act="confirm" ${ready?'':'disabled'}>ONAYLA</button>`;
+}
+function confirmLine(){
+  const n=M.v.n, k=Math.floor(Math.sqrt(n));
+  if(M.step===1){
+    if(M.sel===null) return;
+    if(M.sel===k){ if(M.two){ M.step=2; renderLine(); } else resultLine(true); }
+    else resultLine(false);
+  } else {
+    if(M.near===null) return;
+    const exp=(Math.sqrt(n)-k)<0.5?'L':'R';
+    resultLine(M.near===exp);
+  }
+}
+function resultLine(ok){
+  const n=M.v.n, k=Math.floor(Math.sqrt(n)), r=Math.sqrt(n);
+  const lines=[`${k}² = ${k*k} &lt; ${n} &lt; ${k+1}² = ${(k+1)*(k+1)} olduğundan ${rad(n)}, ${k} ile ${k+1} arasındadır.`];
+  if(M.two){
+    const near=(r-k)<0.5?k:k+1;
+    lines.push(`${rad(n)} ≈ ${comma(r.toFixed(2))} → en yakın tam sayı: ${near}`);
+  }
+  if(ok) S.stats.fixOk++;
+  showResult({good:ok, title: ok?'TELAFİ BAŞARILI!':'TELAFİ OLMADI', delta: ok?0:-1, lines, after:()=>{ closeModal(); S.busy=false; setStatus('Devam et! Tam kare sebzeleri bulmaya çalış.'); }});
+}
+
+/* --- Telafi: a√b --- */
+function renderSimp(){
+  const n=M.v.n;
+  panel.innerHTML=`<div class="mtag">${S.fi+1}. TARLA · TELAFİ GÖREVİ · KÖK DIŞINA ÇIKARMA</div>
+    <div class="qtext">${rad(n)} ifadesini en sade <i>a</i>√<i>b</i> biçiminde yaz.</div>
+    <div class="abrow"><div class="abox" data-box="a" id="boxA" data-ph="a"></div><span class="rsym">√</span><div class="abox b" data-box="b" id="boxB" data-ph="b"></div></div>
+    <div class="warn" id="warn"></div>${keypad()}`;
+  refreshSimp();
+}
+function refreshSimp(warn){
+  $('#boxA').textContent=M.a; $('#boxB').textContent=M.b;
+  $('#boxA').classList.toggle('focus', M.focus==='a');
+  $('#boxB').classList.toggle('focus', M.focus==='b');
+  $('#warn').textContent=warn||'';
+}
+function submitSimp(){
+  if(M.a===''||M.b===''){ refreshSimp('Önce iki kutuyu da doldur.'); return; }
+  const n=M.v.n, A=parseInt(M.a,10), B=parseInt(M.b,10), s=simplify(n);
+  if(A===s.a && B===s.b){ return resultSimp(true,s); }
+  if(A>0 && B>0 && A*A*B===n){
+    refreshSimp('Kök dışına çıkardın ama en sade hali değil, a sayısını büyütmeyi dene!');
+    return;
+  }
+  resultSimp(false,s);
+}
+function resultSimp(ok,s){
+  const n=M.v.n;
+  const lines=[`${rad(n)} = ${rad(s.a*s.a+' · '+s.b)} = ${s.a}${rad(s.b)}`];
+  if(!ok) lines.unshift(`Doğru cevap: ${s.a}${rad(s.b)}`);
+  if(ok) S.stats.fixOk++;
+  showResult({good:ok, title: ok?'TELAFİ BAŞARILI!':'TELAFİ OLMADI', delta: ok?0:-1, lines, after:()=>{ closeModal(); S.busy=false; setStatus('Devam et! Tam kare sebzeleri bulmaya çalış.'); }});
+}
+
+/* --- Sonuç kartı --- */
+function showResult({good,title,delta,lines,after}){
+  S.score+=delta; updateHud(true);
+  const dTxt = delta>0 ? '+'+delta+' PUAN' : (delta===0 ? '0 PUAN · puan kaybetmedin' : delta+' PUAN');
+  const cls = delta>0?'pos':(delta===0?'zero':'neg');
+  M={kind:'res',after};
+  panel.innerHTML=`<div class="res ${good?'good':'bad'}"><div class="rtitle">${good?'✔ ':'✖ '}${title}</div>
+    <div class="delta ${cls}">${dTxt}</div>
+    <div class="rlines">${lines.map(l=>`<div>${l}</div>`).join('')}</div>
+    <button class="btn big" data-act="next">DEVAM ►</button></div>`;
+}
+
+/* ---------- Hasat tamamlandı / Tarla özeti ---------- */
+function harvestDone(i){
+  const v=S.veg[i];
+  S.harvested++; S.basket.push(v);
+  cellEl(i).classList.add('gone');
+  renderBasket(); updateHud();
+  if(S.harvested>=5){ setTimeout(showSummary, 700); }
+  else { S.busy=false; setStatus('Sepete eklendi! Kalan tam kareleri bul.'); }
+}
+function showSummary(){
+  const last=S.fi===FIELDS.length-1;
+  M={kind:'sum'};
+  panel.innerHTML=`<div class="mtag">${S.fi+1}. TARLA TAMAMLANDI</div>
+    <div class="rtitle" style="margin-top:10px">🧺 ${FIELDS[S.fi].name} Tarlası Hasat Edildi!</div>
+    <div class="sumgrid">
+      <div><b>${S.score-S.startScore>0?'+':''}${S.score-S.startScore}</b>Bu tarladaki puan</div>
+      <div><b>${S.score}</b>Toplam puan</div>
+      <div><b>${S.fieldBad}</b>Hatalı hasat</div>
+      <div><b>${S.fieldHints}</b>Kullanılan ipucu</div>
+    </div>
+    <button class="btn big" data-act="nextField">${last?'SONUÇLARI GÖR ►':'SONRAKİ TARLA ►'}</button>`;
+  openModal();
+}
+
+/* ---------- Oyun sonu ---------- */
+function showEnd(){
+  const sc=S.score, st=S.stats;
+  const rank = sc>=36?'🏆 Altın Kök Ustası' : sc>=28?'🥇 Usta Çiftçi' : sc>=18?'🌱 Çalışkan Çiftçi' : sc>=0?'🌰 Çırak Çiftçi' : '🌾 Tohum Çiftçi';
+  const acc=Math.round(st.good/(st.good+st.bad)*100);
+  $('#endCard').innerHTML=`<h1>HASAT TAMAM!</h1>
+    <div class="bigscore">${sc}<small> puan</small></div>
+    <div class="rank">${rank}</div>
+    <div class="sumgrid">
+      <div><b>${st.good}</b>Doğru hasat (tam kare)</div>
+      <div><b>${st.bad}</b>Hatalı hasat (köksüz)</div>
+      <div><b>${st.rootOk} / ${st.good}</b>Karekökü bilinen</div>
+      <div><b>${st.fixOk} / ${st.bad}</b>Başarılı telafi</div>
+      <div><b>%${acc}</b>İsabet oranı</div>
+      <div><b>${st.hints}</b>Kullanılan ipucu</div>
+    </div>
+    <button class="btn big" id="againBtn">TEKRAR OYNA</button>`;
+  showScreen('end');
+  $('#againBtn').onclick=()=>{ newGame(); showScreen('game'); startField(); };
+}
+
+/* ---------- Panel olayları ---------- */
+function pressKey(k){
+  if(!M) return;
+  if(M.kind==='sq'){
+    if(k==='ok') return submitSq();
+    if(k==='del') M.ans=M.ans.slice(0,-1);
+    else if(M.ans.length<3) M.ans = (M.ans==='0') ? k : M.ans+k;
+    $('#ans').textContent=M.ans;
+  } else if(M.kind==='simp'){
+    if(k==='ok') return submitSimp();
+    const f=M.focus, max=f==='a'?2:3;
+    if(k==='del') M[f]=M[f].slice(0,-1);
+    else if(M[f].length<max) M[f] = (M[f]==='0') ? k : M[f]+k;
+    refreshSimp();
+  }
+}
+panel.addEventListener('click', e=>{
+  const k=e.target.closest('[data-k]');
+  if(k) return pressKey(k.dataset.k);
+  if(!M) return;
+  const box=e.target.closest('[data-box]');
+  if(box && M.kind==='simp'){ M.focus=box.dataset.box; return refreshSimp(); }
+  const seg=e.target.closest('[data-seg]');
+  if(seg && M.kind==='line' && M.step===1){ M.sel=+seg.dataset.seg; return renderLine(); }
+  const nr=e.target.closest('[data-near]');
+  if(nr && M.kind==='line' && M.step===2){ M.near=nr.dataset.near; return renderLine(); }
+  const act=e.target.closest('[data-act]');
+  if(!act) return;
+  const a=act.dataset.act;
+  if(a==='confirm') confirmLine();
+  else if(a==='next' && M.kind==='res') M.after();
+  else if(a==='nextField'){
+    closeModal();
+    if(S.fi>=FIELDS.length-1) showEnd(); else { S.fi++; startField(); }
+  }
+});
+document.addEventListener('keydown', e=>{
+  if(overlay.classList.contains('hidden')||!M) return;
+  if(M.kind==='sq'||M.kind==='simp'){
+    if(/^[0-9]$/.test(e.key)) pressKey(e.key);
+    else if(e.key==='Backspace') pressKey('del');
+    else if(e.key==='Enter') pressKey('ok');
+    else if(e.key==='Tab' && M.kind==='simp'){ e.preventDefault(); M.focus=M.focus==='a'?'b':'a'; refreshSimp(); }
+  } else if(M.kind==='res'||M.kind==='sum'){
+    if(e.key==='Enter'){ const b=panel.querySelector('[data-act]'); if(b) b.click(); }
+  }
+});
+
+$('#startBtn').onclick=()=>{ newGame(); showScreen('game'); startField(); };
+})();
+</script>
+</body>
+</html>
